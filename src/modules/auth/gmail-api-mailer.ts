@@ -55,7 +55,11 @@ export class GmailApiMailer implements RecoveryMailer {
   /** Verifica renovación OAuth; no envía mensaje ni acredita entrega. */
   async verify(): Promise<void> { await this.access(); }
   async send(email: string, code: string): Promise<boolean> {
-    const raw = Buffer.from(recoveryMime(this.credentials.sender, email, code), 'utf8').toString('base64url');
+    return this.sendMime(recoveryMime(this.credentials.sender, email, code));
+  }
+  /** Internal transport; callers must build a validated purpose-specific MIME message. */
+  async sendMime(mime: string): Promise<boolean> {
+    const raw = Buffer.from(mime, 'utf8').toString('base64url');
     const access = await this.access();
     const response = await this.call('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST',
       headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });

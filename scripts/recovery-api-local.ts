@@ -19,7 +19,7 @@ async function launch(): Promise<void> {
   const {config:recovery}=recoveryConfig(profileRoot,false);
   const config=validateEnvironment({...recovery,CORS_ORIGINS:recovery.CORS_ORIGINS.join(','),
     ...platformProfile(readFileSync(resolve(profileRoot,'.env.companies-dev'),'utf8')),INVITATIONS_ENABLED:'false',PORT:port});
-  gate(config.NODE_ENV==='development' && config.AUTH_ENABLED && config.RECOVERY_ENABLED && config.COMPANIES_ENABLED && !config.INVITATIONS_ENABLED && config.RECOVERY_MAIL_TRANSPORT==='smtp');
+  gate(config.NODE_ENV==='development' && config.AUTH_ENABLED && config.RECOVERY_ENABLED && config.COMPANIES_ENABLED && config.RECOVERY_MAIL_TRANSPORT==='smtp');
   if(flag==='--check') {console.log('RECOVERY_API_CONFIG_OK explicitProfiles=true smtpPreserved=true invitationsDisabled=true');return;}
   const root=fileURLToPath(new URL('../dist/',import.meta.url));
   const compiled=(file:string)=>import(pathToFileURL(resolve(root,file)).href);

@@ -1,6 +1,7 @@
 import { AccessTokens, randomRefresh, tokenHash, verifyPassword } from './crypto.js';
 import type { Principal } from './crypto.js';
-import { AuthError } from './errors.js';
+import { AuthError, unavailable } from './errors.js';
+import type { InitialAccessService } from '../initial-access/service.js';
 import { canonicalEmail, refreshFormat, validUnicode } from './input.js';
 import type { IdentityPort, RateLimitPort, SessionRecord } from './ports.js';
 
@@ -8,6 +9,14 @@ export class AuthService {
   constructor(private readonly identity: IdentityPort, private readonly limits: RateLimitPort,
     private readonly jwt: AccessTokens, private readonly dummyHash: string) {}
   async login(email: string, password: string, ip: string) {
+    const result = await this.loginAttempt(email,password,ip);
+    if ('action' in result) return unavailable();
+    return result;
+  }
+  loginWithInitialAccess(email: string, password: string, ip: string, initial: InitialAccessService) {
+    return this.loginAttempt(email,password,ip,initial);
+  }
+  private async loginAttempt(email: string, password: string, ip: string, initial?: InitialAccessService) {
     await this.limits.consume('login-ip', ip);
     const normalized = canonicalEmail(email);
     await this.limits.checkLoginFailures(`${normalized}\0${ip}`);
@@ -16,6 +25,12 @@ export class AuthService {
       throw new AuthError(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
     }
     const credential = await this.identity.credential(normalized);
+    if (!credential && initial) {
+      const grant = await initial.authenticateTemporary(normalized,password);
+      if (grant) return grant;
+      await this.limits.consume('login-failure', `${normalized}\0${ip}`);
+      throw new AuthError(401,'INVALID_CREDENTIALS','Credenciales inválidas');
+    }
     const valid = await verifyPassword(credential?.passwordHash ?? this.dummyHash, password);
     if (!credential || !valid) {
       await this.limits.consume('login-failure', `${normalized}\0${ip}`);

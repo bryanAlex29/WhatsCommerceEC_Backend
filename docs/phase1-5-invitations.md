@@ -1,5 +1,7 @@
 # Subfase 1.5 — Backend de incorporación inicial
 
+> **ARCHIVADO — funcionalidad retirada por el propietario.** Este documento conserva decisiones/evidencia anteriores, no un contrato disponible. El módulo, worker y comandos de prueba de invitaciones fueron retirados; no ejecutar SQL007 ni restaurar sus rutas. Datos y migraciones preservados. Estado vigente: [retiro de invitaciones](invitations-retired.md) y DERCAS§19.
+
 ## Alcance y estado
 
 Implementación local en `feature/incorporacion-empresa`, worktree separado desde `c56e068`. Reutiliza `POST /api/platform/companies`: no hay autorregistro público, formulario nuevo ni cambios al WIP de la 1.4.

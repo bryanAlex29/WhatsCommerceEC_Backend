@@ -33,7 +33,7 @@ No hay DELETE, traslado de sucursal, sucursal principal automática, editor de p
 
 ## Estado empresarial y transacciones
 
-Registro crea `PENDING_ACTIVATION`. La activación inicial pertenece al bloque posterior de aceptación de invitaciones; esta entrega no la simula con una ruta alternativa.
+Registro crea `PENDING_ACTIVATION`. Tras retirar las invitaciones (DERCAS§19), el nuevo procedimiento de alta del administrador y activación inicial requiere definición; no se simula con otra ruta ni se activan empresas pendientes. Los estados y vínculos existentes se conservan.
 
 Suspender conserva registros y bloquea operaciones empresariales aun con sesiones previamente abiertas. Reactivar una empresa suspendida vuelve a `ACTIVE` solo si tiene activación inicial, o a `PENDING_ACTIVATION` si no la completó. Repetir suspensión/reactivación no vuelve a modificar timestamps. La identidad y las otras empresas del usuario conservan sus reglas de acceso independientes.
 

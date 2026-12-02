@@ -24,7 +24,8 @@ function main(): void {
     throw new Error('Opciones admitidas: --check o --write, sin parámetros de conexión.');
   }
   const root = fileURLToPath(new URL('../', import.meta.url));
-  const schema = fileURLToPath(new URL('../prisma/schema.prisma', import.meta.url));
+  // Historical SQL001 is frozen. Only the baseline may reproduce it.
+  const schema = fileURLToPath(new URL('../prisma/baseline.prisma', import.meta.url));
   const target = fileURLToPath(new URL('../prisma/sql/001_schema.sql', import.meta.url));
   const cli = fileURLToPath(new URL('../node_modules/prisma/build/index.js', import.meta.url));
   const output = execFileSync(process.execPath, [
@@ -33,12 +34,12 @@ function main(): void {
   const rendered = renderReviewableSchema(output);
   const existing = existsSync(target) ? readFileSync(target, 'utf8') : undefined;
   if (existing === rendered) {
-    console.log('OK: 001_schema.sql coincide con el esquema Prisma; sin conexión ni SQL ejecutado.');
+    console.log('OK: 001_schema.sql coincide con el baseline histórico; sin conexión ni SQL ejecutado.');
     return;
   }
   if (args.includes('--check')) throw new Error('001_schema.sql falta o difiere del esquema Prisma.');
-  if (existing !== undefined && (!args.includes('--write') || !existing.startsWith(marker))) {
-    throw new Error('No se reemplaza un SQL existente. Revise el diff; --write solo permite un archivo generado reconocido.');
+  if (existing !== undefined) {
+    throw new Error('SQL001 publicado es inmutable; --write no permite reemplazarlo.');
   }
   writeFileSync(target, rendered, { flag: existing === undefined ? 'wx' : 'w' });
   console.log('001_schema.sql preparado para revisión. No se conectó a PostgreSQL ni se ejecutó SQL.');

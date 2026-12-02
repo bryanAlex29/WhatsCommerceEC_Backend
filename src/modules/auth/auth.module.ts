@@ -91,10 +91,29 @@ export class AuthController {
   }
   @Post('auth/login') @HttpCode(200) @Header('Cache-Control', 'no-store')
   async login(@Req() request: AuthRequest) {
-    const { service } = await this.runtime.ready();
+    const { service,initial } = await this.runtime.ready();
     query(request);
     const input = body(request, ['email', 'password']);
-    return service.login(input.email ?? '', input.password ?? '', this.ip(request));
+    return initial ? service.loginWithInitialAccess(input.email ?? '',input.password ?? '',this.ip(request),initial)
+      : service.login(input.email ?? '', input.password ?? '', this.ip(request));
+  }
+  @Post('auth/initial-access/complete') @HttpCode(204) @Header('Cache-Control','no-store')
+  async initialComplete(@Req() request: AuthRequest): Promise<void> {
+    const { initial } = await this.runtime.ready(); if (!initial) unavailable(); query(request);
+    const input = body(request,['email','changeToken','password']);
+    await initial.complete(input.email ?? '',input.changeToken ?? '',input.password ?? '',this.ip(request));
+  }
+  @Post('platform/companies/:companyId/initial-access') @HttpCode(202) @Header('Cache-Control','no-store')
+  async initialPrepare(@Req() request: AuthRequest, @Param('companyId') companyId: string) {
+    const { service,initial } = await this.runtime.ready(); if (!initial) unavailable(); query(request);
+    const principal = await service.authenticate(authorization(request.headers));
+    return initial.prepare(principal,companyId,body(request,['email']).email ?? '');
+  }
+  @Post('platform/companies/:companyId/initial-access/resend') @HttpCode(202) @Header('Cache-Control','no-store')
+  async initialResend(@Req() request: AuthRequest, @Param('companyId') companyId: string) {
+    const { service,initial } = await this.runtime.ready(); if (!initial) unavailable(); query(request);
+    const principal = await service.authenticate(authorization(request.headers));
+    return initial.resend(principal,companyId);
   }
   @Post('auth/refresh') @HttpCode(200) @Header('Cache-Control', 'no-store')
   async refresh(@Req() request: AuthRequest) {

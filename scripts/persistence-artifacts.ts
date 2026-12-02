@@ -31,7 +31,7 @@ export function loadPersistenceArtifacts(
 ): PersistenceArtifacts {
   try {
     return {
-      schema: readFileSync(join(prismaDirectory, 'schema.prisma'), 'utf8'),
+      schema: readFileSync(join(prismaDirectory, 'baseline.prisma'), 'utf8'),
       sql: {
         '000_roles.sql': readFileSync(join(prismaDirectory, 'sql/000_roles.sql'), 'utf8'),
         '001_schema.sql': readFileSync(join(prismaDirectory, 'sql/001_schema.sql'), 'utf8'),

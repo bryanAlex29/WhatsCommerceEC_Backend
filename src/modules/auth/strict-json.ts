@@ -53,14 +53,15 @@ export function parseStrictJson(text: string): Record<string, unknown> {
 
 export interface AuthRequest extends IncomingMessage { body?: unknown; ip?: string; params: Record<string, string> }
 // Express/Nest enruta sin distinguir mayúsculas por defecto; la guarda debe coincidir.
-const routes = /^\/api\/(?:auth\/(?:login|refresh|logout|me|password-recovery\/(?:request|reset|verify|complete))|me\/companies|companies\/[^/]+)\/?$/i;
+const routes = /^\/api\/(?:auth\/(?:login|refresh|logout|me|initial-access\/complete|password-recovery\/(?:request|reset|verify|complete))|me\/companies|companies\/[^/]+)\/?$/i;
 const companyRoutes = /^\/api\/(?:platform\/companies(?:\/[^/]+(?:\/(?:suspend|reactivate|branches(?:\/[^/]+)?))?)?|companies\/[^/]+\/branches)\/?$/i;
-const invitationRoutes = /^\/api\/(?:auth\/invitations\/(?:accept-new|accept)|platform\/companies\/[^/]+\/initial-invitation(?:\/resend)?)\/?$/i;
-/** Antes del parser de Nest; valida cuerpos solo en las rutas de acceso/contexto/empresas. */
+const catalogRoutes = /^\/api\/companies\/[^/]+\/(?:products(?:\/[^/]+(?:\/deactivate)?)?|categories(?:\/[^/]+)?)\/?$/i;
+const initialRoutes = /^\/api\/platform\/companies\/[^/]+\/initial-access(?:\/resend)?\/?$/i;
+/** Antes del parser de Nest; valida cuerpos en acceso/contexto/empresas/catálogo. */
 export function authJsonMiddleware(enabled: boolean) {
   return (request: AuthRequest, response: ServerResponse, next: () => void): void => {
     const path = (request.url ?? '').split('?')[0] ?? '';
-    if (!enabled || (!routes.test(path) && !companyRoutes.test(path) && !invitationRoutes.test(path))) { next(); return; }
+    if (!enabled || (!routes.test(path) && !companyRoutes.test(path) && !catalogRoutes.test(path) && !initialRoutes.test(path))) { next(); return; }
     response.setHeader('Cache-Control', 'no-store');
     const fail = (status: number, code: string): void => {
       if (response.writableEnded) return;
@@ -68,10 +69,12 @@ export function authJsonMiddleware(enabled: boolean) {
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ error: { code, message: status === 400 ? 'Entrada inválida' : 'Solicitud rechazada' } }));
     };
-    const expectsBody = (request.method === 'POST' && /\/auth\/(login|refresh|logout|password-recovery\/(?:request|reset|verify|complete))\/?$/i.test(path)) ||
+    const expectsBody = (request.method === 'POST' && /\/auth\/(login|refresh|logout|initial-access\/complete|password-recovery\/(?:request|reset|verify|complete))\/?$/i.test(path)) ||
+      (request.method === 'POST' && /^\/api\/platform\/companies\/[^/]+\/initial-access\/?$/i.test(path)) ||
       (request.method === 'POST' && /^\/api\/platform\/companies(?:\/[^/]+\/branches)?\/?$/i.test(path)) ||
       (request.method === 'PATCH' && /^\/api\/platform\/companies\/[^/]+(?:\/branches\/[^/]+)?\/?$/i.test(path)) ||
-      (request.method === 'POST' && /^\/api\/(?:auth\/invitations\/(?:accept-new|accept)|platform\/companies\/[^/]+\/initial-invitation)\/?$/i.test(path));
+      (request.method === 'POST' && /^\/api\/companies\/[^/]+\/(?:products|categories)\/?$/i.test(path)) ||
+      (request.method === 'PATCH' && /^\/api\/companies\/[^/]+\/(?:products|categories)\/[^/]+\/?$/i.test(path));
     const hasBody = request.headers['transfer-encoding'] !== undefined || Number(request.headers['content-length'] ?? '0') > 0;
     if (!expectsBody) {
       if (hasBody) { request.resume(); fail(400, 'VALIDATION_ERROR'); return; }

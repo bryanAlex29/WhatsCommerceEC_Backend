@@ -10,7 +10,7 @@ import { localDockerEnvironment, validateContainer } from './auth-local.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
-export const profileFiles = ['.env.auth-admin', '.env.auth-dev', '.env.recovery-dev', '.env.gmail-api-dev', '.env.companies-dev'] as const;
+export const profileFiles = ['.env.auth-admin', '.env.auth-dev', '.env.recovery-dev', '.env.gmail-api-dev', '.env.companies-dev', '.env.initial-access-dev'] as const;
 const functions = ['invitation_prepare', '_invitation_clean', 'invitation_emit', 'invitation_accept',
   'invitation_pending', 'invitation_claim', 'invitation_can_send', 'invitation_finish', 'invitation_emitted'];
 const absentSql = `SELECT NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('wc_invitation_owner','wc_invitation_delivery_owner'))

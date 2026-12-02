@@ -67,4 +67,14 @@ describe('configuración privada recuperación, fixtures sintéticos',()=>{
     delete raw.GMAIL_OAUTH_REFRESH_TOKEN;expect(()=>validateEnvironment(raw)).toThrow('GMAIL_OAUTH_REFRESH_TOKEN');
   });
   it('rechaza transporte desconocido, sin degradar a SMTP',()=>{expect(()=>validateEnvironment({...fixture(),RECOVERY_MAIL_TRANSPORT:'unknown'})).toThrow('RECOVERY_MAIL_TRANSPORT');});
+  it('initial access requires explicit enablement and independent encryption key',() => {
+    const raw = { ...fixture(),COMPANIES_ENABLED:'true',COMPANIES_PLATFORM_DATABASE_URL:'postgresql://wc_platform:synthetic@localhost/test',
+      INITIAL_ACCESS_ENABLED:'true',INITIAL_ACCESS_ENCRYPTION_KEY:randomBytes(32).toString('base64url') };
+    expect(validateEnvironment(raw).INITIAL_ACCESS_ENABLED).toBe(true);
+    expect(() => validateEnvironment({ ...raw,INITIAL_ACCESS_ENCRYPTION_KEY:raw.RECOVERY_ENCRYPTION_KEY })).toThrow('INITIAL_ACCESS_ENCRYPTION_KEY');
+    expect(() => validateEnvironment({ ...raw,INITIAL_ACCESS_ENCRYPTION_KEY:undefined })).toThrow('INITIAL_ACCESS_ENCRYPTION_KEY');
+    expect(() => validateEnvironment({ ...raw,COMPANIES_ENABLED:'false' })).toThrow('INITIAL_ACCESS_ENABLED');
+    expect(() => validateEnvironment({ ...raw,RECOVERY_ENABLED:'false' })).toThrow('INITIAL_ACCESS_ENABLED');
+    expect(() => validateEnvironment({ ...raw,INITIAL_ACCESS_ENABLED:'yes' })).toThrow('INITIAL_ACCESS_ENABLED');
+  });
 });

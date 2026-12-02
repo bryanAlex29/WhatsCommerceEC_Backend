@@ -13,8 +13,11 @@ import { unavailable } from './errors.js';
 import type { IdentityPort, TenantPort } from './ports.js';
 import { RedisRateLimits } from './rate-limit.js';
 import { RecoveryCrypto, RecoveryService } from './recovery.js';
+import { InitialAccessService } from '../initial-access/service.js';
+import { InitialAccessCrypto } from '../initial-access/crypto.js';
+import { PrismaInitialAccessPort } from '../initial-access/persistence.js';
 
-export interface AuthDependencies { service: AuthService; identity: IdentityPort; tenant: TenantPort; recovery?: RecoveryService }
+export interface AuthDependencies { service: AuthService; identity: IdentityPort; tenant: TenantPort; recovery?: RecoveryService; initial?: InitialAccessService }
 /** Sin conexiones al boot. Solo configuración explícita habilita adaptadores reales. */
 @Injectable()
 export class AuthRuntime implements OnModuleDestroy {
@@ -76,6 +79,9 @@ export class AuthRuntime implements OnModuleDestroy {
     const { PrismaRecoveryPort } = await import('./persistence/recovery-adapter.js');
     const recovery = new RecoveryService(new PrismaRecoveryPort(identityClient), limits,
       new RecoveryCrypto(Buffer.from(required('RECOVERY_MAC_KEY'), 'base64url'), Buffer.from(required('RECOVERY_ENCRYPTION_KEY'), 'base64url')));
-    return { service, identity, tenant, recovery };
+    const initial = config.get('INITIAL_ACCESS_ENABLED', { infer: true }) === true ? new InitialAccessService(
+      new PrismaInitialAccessPort(client(required('COMPANIES_PLATFORM_DATABASE_URL')),identityClient),limits,
+      new InitialAccessCrypto(Buffer.from(required('INITIAL_ACCESS_ENCRYPTION_KEY'),'base64url')),dummyHash) : undefined;
+    return { service, identity, tenant, recovery, initial };
   }
 }

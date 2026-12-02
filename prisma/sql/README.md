@@ -1,5 +1,7 @@
 # Entrega 1.4a — SQL revisable, no aplicado
 
+**Retiro de invitaciones:** las tablas/modelos heredados y SQL000–008 se conservan para preservar datos y recibos. `007_initial_invitations.sql` queda como historial; no se ejecuta ni se reaplica para este retiro. No hay módulo/worker de invitaciones ni un flujo de alta sustituto. No borrar datos ni limpiar colas o tablas por inferencia. Ver [decisión y alcance](../../docs/invitations-retired.md).
+
 **Aplicación posterior autorizada:** el conjunto 000–004 se aplicó exclusivamente al
 cluster DEV aislado `whatscommerceec-auth-dev`, con recibo SHA-256 administrativo y
 pruebas reales de sus funciones/ACL/contexto. Los encabezados «no aplicado» de los
@@ -42,9 +44,9 @@ npm run check:persistence
 npm run test:persistence
 ```
 
-- `prisma:sql` prepara `001_schema.sql` con `migrate diff --from-empty --to-schema ... --script`; no conecta ni aplica SQL. El wrapper fija las rutas y no acepta parámetros de conexión. Prisma carga su configuración habitual, que puede cargar `.env`, sin imprimir sus valores.
-- Si existe un archivo diferente, la generación no lo reemplaza automáticamente. Tras revisar, `npm run prisma:sql -- --write` permite actualizar únicamente un archivo con el marcador de generación reconocido. `prisma:sql:check` solo compara y falla ante diferencias.
-- `check:persistence` lee exclusivamente el esquema y los cuatro SQL públicos, sin `.env` ni conexión. Revisa tokens y estructura de diez modelos/tablas, roles y políticas. **No es un parser PostgreSQL ni una auditoría exhaustiva de seguridad.**
+- `prisma:sql` reproduce `001_schema.sql` desde `baseline.prisma` histórico, no desde el modelo vigente ampliado. No conecta ni aplica SQL. Prisma carga su configuración habitual, que puede cargar `.env`, sin imprimir sus valores.
+- SQL001 publicado es inmutable: un archivo existente diferente no se reemplaza ni con`--write`. `prisma:sql:check` compara el baseline y luego los SHA256 de000–008 más el diffincremental009 entrebaseline ymodelo vigente; falla ante drift.
+- `check:persistence` revisa los cuatroSQL de base contra los diezmodelos delbaseline y verifica también el historial/incremento009. Sin conexión ni ejecuciónSQL. **No es un parser PostgreSQL ni una auditoría exhaustiva de seguridad.**
 - `test:persistence` prueba ese inspector y el renderizador con fixtures, y revisa los archivos reales. No prueba sintaxis SQL, permisos efectivos, triggers, integridad real, RLS ni concurrencia.
 
 ## Límites de esta entrega
@@ -70,3 +72,24 @@ Pasaron Prisma validate/generate, comparación offline del DDL, inspector estát
 # Incremento Empresas (bloque 1)
 
 `006_companies.sql` requiere 000–005, conserva sus bytes y agrega solo las funciones/políticas de administración empresarial y consulta autorizada de sucursales. No incluye invitaciones ni aprovisiona LOGIN/password por sí solo. Probado en PostgreSQL17 desechable y posteriormente aplicado en DEV local con autorización, respaldo cifrado/restauración comprobada y recibo `wc_ops.companies_receipt`. El script operativo aprovisionó `wc_platform` restringido y un overlay privado separado. Véase [guía de Empresas](../../docs/companies.md). Otra aplicación requiere autorización específica; no ejecutar el conjunto anterior otra vez.
+
+## Incremento Catálogo — SQL009/010, no aplicado a DEV
+
+**Aplicación posterior autorizada:** el1dediciembre2026elpropietario aprobó «ok aplica». Se aplicaron únicamente009/010 enDEV con transacción+`wc_ops.catalog_receipt`, respaldo cifrado restaurado yensayo previo; datos anteriores, roles/credenciales/perfiles preservados. Catálogo activo mediante`catalog-api-local.ts`; los bullets depreparación siguientes conservan su estadohistórico. [Evidencia operativa](../../docs/catalog-dev-readiness.md). No volver aaplicar ni asumir autorización productiva.
+
+- `009_catalog_schema.sql`: diff verificable `baseline.prisma`→`schema.prisma`; dos tablas e índices/FK deRF07. El baseline sigue reproduciendoSQL001 byte porbyte. El manifiesto `prisma/historical-sql-sha256.json` fija000–008, incluido007solo comohistórico, nunca como requisito de ejecución delcatálogo.
+- `010_catalog_access.sql`: collationC para códigoexacto, CHECK/triggers/FORCERLS, políticas por contexto y gateways autorizados como `wc_tenant_owner`NOLOGIN; runtime`wc_tenant`EXECUTE-only. NingúnDELETE, registro deusuario, activación ni privilegio comercial global deplataforma.
+- Orden ensayado en contenedor nuevo:000–006,008,009,010. No ejecutar007. AmbosSQLnuevos deben revisarse como conjunto; no exponer runtime entre ellos. Los modelos Prisma no sustituyenRLS, CHECK/triggers/ACL de010 ni los SQLcomplementarios históricos.
+- `npm run test:catalog:postgres` crea únicamente su propio contenedor efímero y ensayaPrisma/JWT/Nest/HTTP/PG17 con datos sintéticos; no leeperfilesDEV. Evidencia y límites en[catálogo](../../docs/catalog.md).
+- `CATALOG_ENABLED=false` por defecto. HabilitarDEV requiere autorización, respaldo/restauración comprobados y procedimiento/recibo operativo separado; no existe un aplicadorDEV de catálogo en este incremento. No volver a ejecutar000–008 en una baseexistente.
+
+## Incremento de acceso inicial — SQL011/012/013, no aplicado a DEV
+
+Decisión posterior DERCAS§22: contraseña temporal por correo, cambio obligatorio y activación inicial atómica. Sustituye el pendiente de alta, sin reintroducir invitaciones ni SQL007.
+
+- `011_initial_access.sql`: dos tablas nuevas, exclusividad de pertenencia por usuario, reserva de correo protegida ante inserciones/ediciones concurrentes de identidad, permisos internos y FORCE RLS. Los multivínculos históricos bloquean la aplicación sin borrar ni reasignar datos.
+- `012_initial_access_functions.sql`: gateways de preparación, consulta mínima de credencial, consumo y cambio final. Plataforma e identidad tienen funciones distintas, sin acceso a tablas. No modifica LOGIN/password de roles PostgreSQL ni sobrescribe contraseñas de usuarios existentes.
+- `013_initial_access_delivery.sql`: consulta autorizada de destinatario y gateways de entrega con leases, reintentos y limpieza de payload. Solo `wc_delivery` puede reclamar/finalizar correo; no recibe acceso a tablas ni hashes de contraseña.
+- `npm run test:initial-access:postgres`: 86 comprobaciones PG17/Prisma/Argon2/Nest/HTTP reales correctas en un contenedor nuevo. No lee perfiles DEV ni envía correo. La sección HTTP instrumenta cuotas en vez de usar Redis; no prueba el worker BullMQ en ejecución.
+- Requiere000–006,008–010 en base nueva. No exponer runtime entre011/012/013. No aplicar a DEV por la existencia de estos archivos; faltan clientes y preparación operativa con respaldo/ensayo/recibo atómico y configuración privada.
+- Las verificaciones offline actuales del modelo Prisma y catálogo no cubren011/012/013; su prueba específica ejecuta estos SQL con PostgreSQL real. Integrar también su representación/verificación incremental antes de habilitarlo. Ver [estado y pendientes](../../docs/initial-access.md).

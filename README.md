@@ -1,5 +1,7 @@
 # WhatsCommerce EC — Backend
 
+**Actualización vigente:** invitaciones retiradas por decisión del propietario, conservando datos. El módulo, las cuatro rutas, configuración habilitante y worker ya no forman parte de esta rama. Modelos y SQL000–008 permanecen intactos; SQL007 es historial no ejecutable por este retiro. Ver [retiro y evidencia](docs/invitations-retired.md). Los apartados antiguos que describen invitaciones son antecedentes, no instrucciones actuales.
+
 La especificación funcional vigente del workspace es `../docs/DERCAS.md`; el Word de `../Contexto/` se conserva como antecedente. El workspace de contexto se distribuye por separado: estas rutas no forman parte de este checkout. Solicitarlo antes de modificar reglas de negocio.
 
 Backend NestJS modular con TypeScript estricto: autenticación y contexto empresarial mínimos de la Subfase 1.4, con cobertura parcial RF-01/RF-02. No implementa todavía registro empresarial/invitaciones, gestión general de usuarios, catálogo ni integraciones RF-03–RF-11. No implica preparación productiva ni aceptación nativa Android/iOS.

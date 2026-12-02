@@ -11,12 +11,11 @@ export interface Environment {
   AUTH_CURSOR_KEY?: string;
   AUTH_RATE_LIMIT_KEY?: string;
   COMPANIES_ENABLED?: boolean;
+  CATALOG_ENABLED?: boolean;
   COMPANIES_PLATFORM_DATABASE_URL?: string;
-  INVITATIONS_ENABLED?: boolean;
-  INVITATION_OUTBOX_KEY?: string;
-  INVITATION_DELIVERY_DATABASE_URL?: string;
-  INVITATION_MAILPIT_PORT?: number;
   RECOVERY_ENABLED?: boolean;
+  INITIAL_ACCESS_ENABLED?: boolean;
+  INITIAL_ACCESS_ENCRYPTION_KEY?: string;
   RECOVERY_MAC_KEY?: string;
   RECOVERY_ENCRYPTION_KEY?: string;
   RECOVERY_DELIVERY_DATABASE_URL?: string;
@@ -102,6 +101,12 @@ export function validateEnvironment(raw: Record<string, unknown>): Environment {
     config.COMPANIES_ENABLED = true;
     config.COMPANIES_PLATFORM_DATABASE_URL = platform;
   }
+  const catalog = raw.CATALOG_ENABLED ?? 'false';
+  if (!['true', 'false'].includes(String(catalog))) fail('CATALOG_ENABLED');
+  if (String(catalog) === 'true') {
+    if (!config.AUTH_ENABLED || nodeEnv === 'production') fail('CATALOG_ENABLED');
+    config.CATALOG_ENABLED = true;
+  }
   const recovery = raw.RECOVERY_ENABLED ?? 'false';
   if (!['true', 'false'].includes(String(recovery))) fail('RECOVERY_ENABLED');
   if (String(recovery) === 'true') {
@@ -134,20 +139,16 @@ export function validateEnvironment(raw: Record<string, unknown>): Environment {
       config.GMAIL_OAUTH_REFRESH_TOKEN = raw.GMAIL_OAUTH_REFRESH_TOKEN;
     }
   }
-  const invitations = raw.INVITATIONS_ENABLED ?? 'false';
-  if (!['true', 'false'].includes(String(invitations))) fail('INVITATIONS_ENABLED');
-  if (String(invitations) === 'true') {
-    if (!config.AUTH_ENABLED || !config.COMPANIES_ENABLED || nodeEnv === 'production') fail('INVITATIONS_ENABLED');
-    const value = raw.INVITATION_OUTBOX_KEY;
-    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value) || Buffer.from(value, 'base64url').toString('base64url') !== value ||
-      [config.AUTH_JWT_KEY, config.AUTH_CURSOR_KEY, config.AUTH_RATE_LIMIT_KEY, config.RECOVERY_MAC_KEY, config.RECOVERY_ENCRYPTION_KEY].includes(value)) fail('INVITATION_OUTBOX_KEY');
-    const delivery = validateUrl(raw.INVITATION_DELIVERY_DATABASE_URL, 'INVITATION_DELIVERY_DATABASE_URL', ['postgresql:', 'postgres:']);
-    const url = new URL(delivery);
-    if (url.username !== 'wc_delivery' || !url.password || !url.pathname.slice(1)) fail('INVITATION_DELIVERY_DATABASE_URL');
-    const port = String(raw.INVITATION_MAILPIT_PORT ?? '1025');
-    if (!/^[0-9]+$/.test(port) || Number(port) < 1024 || Number(port) > 65535) fail('INVITATION_MAILPIT_PORT');
-    config.INVITATIONS_ENABLED = true; config.INVITATION_OUTBOX_KEY = value;
-    config.INVITATION_DELIVERY_DATABASE_URL = delivery; config.INVITATION_MAILPIT_PORT = Number(port);
+  const initial = raw.INITIAL_ACCESS_ENABLED ?? 'false';
+  if (!['true','false'].includes(String(initial))) fail('INITIAL_ACCESS_ENABLED');
+  if (String(initial) === 'true') {
+    if (!config.AUTH_ENABLED || !config.COMPANIES_ENABLED || !config.RECOVERY_ENABLED || nodeEnv === 'production') fail('INITIAL_ACCESS_ENABLED');
+    const value = raw.INITIAL_ACCESS_ENCRYPTION_KEY;
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value) || Buffer.from(value,'base64url').toString('base64url') !== value
+      || [config.AUTH_JWT_KEY,config.AUTH_CURSOR_KEY,config.AUTH_RATE_LIMIT_KEY,config.RECOVERY_MAC_KEY,config.RECOVERY_ENCRYPTION_KEY].includes(value)) fail('INITIAL_ACCESS_ENCRYPTION_KEY');
+    config.INITIAL_ACCESS_ENABLED = true; config.INITIAL_ACCESS_ENCRYPTION_KEY = value;
   }
+  // Compatibility with old disabled profiles only; the retired feature cannot be enabled.
+  if (raw.INVITATIONS_ENABLED !== undefined && String(raw.INVITATIONS_ENABLED) !== 'false') fail('INVITATIONS_ENABLED');
   return config;
 }
